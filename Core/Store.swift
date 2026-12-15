@@ -47,7 +47,11 @@ final class Store: ObservableObject {
     func nextPremiere(at now: Date, in films: [Film]? = nil) -> Film? {
         (films ?? myFilms)
             .filter { $0.czRelease.addingTimeInterval(4 * 86_400) > now }
-            .sorted { ($0.czRelease, $0.tip == nil ? 1 : 0) < ($1.czRelease, $1.tip == nil ? 1 : 0) }
+            .sorted { a, b in
+                // stejný den: dřív film s otevřenou tipovačkou
+                if a.czRelease != b.czRelease { return a.czRelease < b.czRelease }
+                return a.tip != nil && b.tip == nil
+            }
             .first
     }
 

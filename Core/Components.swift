@@ -12,17 +12,17 @@ enum Fmt {
     }
     private static let long = formatter("EEEE d. MMMM")
     private static let short = formatter("EEEEEE d. M.")
-    private static let dayMonth = formatter("d. M.")
+    private static let dm = formatter("d. M.")
     private static let dayOnly = formatter("d.")
 
     /// „úterý 15. prosince“
     static func longDay(_ d: Date) -> String { long.string(from: d) }
     /// „čt 17. 12.“
     static func shortDay(_ d: Date) -> String { short.string(from: d) }
-    static func dayMonth(_ d: Date) -> String { dayMonth.string(from: d) }
+    static func dayMonth(_ d: Date) -> String { dm.string(from: d) }
     /// „17.–20. 12.“
     static func weekend(from d: Date) -> String {
-        "\(dayOnly.string(from: d))–\(dayMonth.string(from: d.addingTimeInterval(3 * 86_400)))"
+        "\(dayOnly.string(from: d))–\(dm.string(from: d.addingTimeInterval(3 * 86_400)))"
     }
 
     /// „před 4 dny“
