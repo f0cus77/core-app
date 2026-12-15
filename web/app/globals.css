@@ -1,0 +1,123 @@
+/* Core web – stejný jazyk jako iOS appka: čistá bílá komiksová stránka.
+   Panely s inkoustovou linkou 1,5 px a gutterem, jedna přímá barva, bublina jen tam, kde někdo mluví. */
+:root {
+  --page: #ffffff;
+  --ink: #111111;
+  --muted: #5e5e5e;
+  --tint: #f4f4f2;
+  --spot: #f28c1e;      /* jen výplň; text na ní vždy --ink (7,7 : 1) */
+  --alert: #b3261e;
+  --line: 1.5px;
+  --radius: 4px;
+  --gutter: 10px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; overflow-x: clip; background: var(--page); color: var(--ink); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+
+.display { font-family: var(--font-display); font-weight: 800; line-height: 1.04; letter-spacing: 0; text-transform: uppercase; }
+.letter { font-family: var(--font-letter); }
+.caps { font-family: var(--font-letter); text-transform: uppercase; letter-spacing: 0.04em; font-size: 1rem; }
+.muted { color: var(--muted); }
+.small { font-size: 0.8125rem; }
+
+.page { max-width: 1120px; margin: 0 auto; padding: 20px 16px 64px; }
+.topbar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 16px; }
+.brand { font-family: var(--font-display); font-weight: 800; font-size: 2rem; text-decoration: none; }
+
+/* Panely */
+.grid { display: grid; gap: var(--gutter); }
+@media (min-width: 900px) {
+  .grid-2 { grid-template-columns: 1.25fr 1fr; align-items: start; }
+}
+.panel { background: var(--page); border: var(--line) solid var(--ink); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.panel-flush { padding: 0; overflow: hidden; }
+.panel-body { padding: 14px 16px 16px; }
+
+/* Vyprávěcí box */
+.caption { display: inline-block; border: var(--line) solid var(--ink); background: var(--page); padding: 8px 12px; font-family: var(--font-letter); font-size: 1.15rem; line-height: 1.25; }
+.caption-spot { background: var(--spot); }
+.panel-flush > .caption { margin: -1.5px 28px 0 -1.5px; }
+.caption-end { display: flex; justify-content: flex-end; }
+.caption-end .caption { margin: 0 -1.5px -1.5px 40px; }
+
+.countdown { margin: 0; font-family: var(--font-letter); font-size: 1.45rem; line-height: 1.15; }
+.countdown b { font-family: var(--font-display); font-weight: 800; font-size: 2.6rem; }
+.skeleton-inline { display: inline-block; width: 9em; height: 0.9em; background: var(--tint); vertical-align: middle; }
+
+.title-xl { font-size: clamp(2.6rem, 9vw, 4.6rem); line-height: 1.1; margin: 0; }
+.title-l { font-size: clamp(2rem, 6vw, 3rem); margin: 0; }
+
+/* Pás premiéry */
+.strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.strip li { border: var(--line) solid var(--ink); border-radius: var(--radius); padding: 8px; display: grid; min-width: 0; }
+.strip li.is-next { border-color: #9a9a9a; color: var(--muted); }
+.strip li.is-now { background: var(--spot); }
+.strip-name { font-family: var(--font-letter); text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip-detail { font-size: 0.75rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Řečová bublina: jen když někdo mluví */
+.bubble { position: relative; border: var(--line) solid var(--ink); border-radius: 26px; padding: 12px 18px; margin-bottom: 18px; background: var(--page); font-family: var(--font-letter); font-size: 1.3rem; line-height: 1.3; }
+.bubble::before, .bubble::after { content: ""; position: absolute; left: 34px; border-style: solid; }
+.bubble::before { bottom: -16px; border-width: 16px 22px 0 0; border-color: var(--ink) transparent transparent transparent; }
+.bubble::after { bottom: -12.5px; left: 36px; border-width: 13px 18px 0 0; border-color: var(--page) transparent transparent transparent; }
+.speaker { display: flex; align-items: center; gap: 6px; padding-left: 20px; font-size: 0.8rem; font-weight: 600; }
+
+.tag-sample { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: var(--muted); border: 1px dashed var(--muted); padding: 1px 6px; }
+.stamp { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.06em; border: 2px solid var(--ink); padding: 0 10px; background: var(--page); }
+.stamp.is-hit { background: var(--spot); }
+
+/* Tlačítka */
+.btn { appearance: none; font: inherit; font-weight: 600; color: var(--ink); background: var(--page); border: var(--line) solid var(--ink); border-radius: 999px; min-height: 48px; padding: 0 20px; cursor: pointer; transition: transform 160ms var(--ease-out); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--spot); width: 100%; }
+.btn-small { min-height: 44px; padding: 0 16px; font-size: 0.9rem; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.choice { appearance: none; font-family: var(--font-letter); font-size: 1.2rem; text-align: left; color: var(--ink); background: var(--page); border: var(--line) solid var(--ink); border-radius: var(--radius); min-height: 48px; padding: 0 12px; cursor: pointer; transition: transform 160ms var(--ease-out); }
+.choice:active { transform: scale(0.97); }
+.choice[aria-pressed="true"] { background: var(--spot); }
+.choice:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Formuláře */
+.field { display: grid; gap: 4px; }
+.field label { font-weight: 600; font-size: 0.9rem; }
+.input { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--ink); border-radius: var(--radius); min-height: 48px; padding: 10px 12px; width: 100%; }
+textarea.input { min-height: 96px; resize: vertical; }
+.input[aria-invalid="true"] { border-color: var(--alert); border-width: 2px; }
+.error { color: var(--alert); font-size: 0.85rem; font-weight: 600; margin: 0; }
+.range { width: 100%; accent-color: var(--spot); min-height: 44px; }
+.big-number { font-family: var(--font-display); font-weight: 800; font-size: clamp(3.2rem, 12vw, 5rem); line-height: 1; margin: 6px 0; font-variant-numeric: tabular-nums; }
+
+.rows { display: grid; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(17, 17, 17, 0.12); }
+.row:last-child { border-bottom: 0; }
+.skeleton { background: var(--tint); border-radius: 3px; height: 1rem; }
+.stack { display: grid; gap: 10px; }
+.hstack { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.section-title { margin: 14px 0 0; }
+h1, h2, h3, p { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .choice { transition: none; }
+}
+a.row { text-decoration: none; min-height: 44px; align-items: center; }
+a.row span:first-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { a.row:hover { background: var(--tint); } }
+.btn-link { display: inline-grid; place-items: center; text-decoration: none; justify-self: start; }
+@media (max-width: 420px) {
+  .strip li { padding: 7px 6px; }
+  .strip-name { font-size: 0.85rem; letter-spacing: 0; }
+  .strip-detail { font-size: 0.7rem; }
+}
+@media (min-width: 900px) { .full-row { grid-column: 1 / -1; } }

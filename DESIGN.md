@@ -108,3 +108,11 @@ Tokeny (`Theme.swift`) → komponenty (`Components.swift`: Panel, Caption, Bubbl
 ## Demo režim (screenshoty ze simulátoru)
 `-demo -screen <název>`: `today`, `tipped`, `empty`, `loading`, `error`, `scrolled`, plus `today` s `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL` (= `today-xl`).
 V demu je čas pevně 15. 12. 2026 17:41 (Praha), aby odpočet na screenshotech seděl. RSS je i v demu živé, jen `loading` a `error` ho vynutí.
+
+## Web (fáze 2, část B): rozšíření existujícího systému
+Brána 1 pro web = **existující systém appky**, nic nového: stejné tokeny (`web/app/globals.css` jako CSS proměnné), stejná písma (lokální soubory přes `next/font/local`, žádné Google Fonts), panely s linkou 1,5 px, vyprávěcí box s odpočtem, pás premiéry, bublina jen u teorie.
+- **Sdílecí stránka tipovačky** `/tip/[id]`: hlavní věc je tip (velké číslo, posuvník, jedno oranžové tlačítko). Na mobilu jde tip hned pod pás premiéry, teorie až pod něj.
+- **Sdílecí stránka teorie** `/teorie/[id]`: bublina s teorií, věřím / nevěřím, po uzavření razítko PRAVDA / OMYL.
+- **Studio** `/studio`: založit teorii, uzavřít ji, zadat tržby se zdrojem. Hlavní akce je založit teorii (oranžová), zadání tržeb je vedlejší, protože přichází až po víkendu.
+- **Stavy:** loading = skeleton do načtení localStorage, chyba = inline u pole (`aria-invalid` + `role="alert"`), neznámá teorie = vlastní hláška, 404 = komiksový panel.
+- **Generic-baseline web:** defaultní AI verze by byla landing page s hero gradientem, třemi kartami „Predict / Discuss / Win“ a dashboardem studia se 4 KPI kartami. Tady místo toho: jedna stránka = jeden úkol z popisku videa, Studio je formulář a seznam, žádné KPI, žádná čísla bez zdroje.
