@@ -45,23 +45,17 @@ jobs:
           APP=$(find build/sim -path "*Debug-iphonesimulator/Core.app" -maxdepth 5 | head -1)
           xcrun simctl install "$DEV" "$APP"
           mkdir -p shots
-          for mode in light dark; do
-            xcrun simctl ui "$DEV" appearance $mode
-            for s in today tipped empty loading error; do
-              xcrun simctl launch --terminate-running-process "$DEV" app.core.demo -demo -screen $s
-              sleep 8
-              xcrun simctl io "$DEV" screenshot "shots/$s-$mode.png"
-            done
-          done
           xcrun simctl ui "$DEV" appearance light
+          # Jen bílý režim (Matouš 2026-12-15).
+          for s in today tipped empty loading error scrolled; do
+            xcrun simctl launch --terminate-running-process "$DEV" app.core.demo -demo -screen $s
+            sleep 8
+            xcrun simctl io "$DEV" screenshot "shots/$s.png"
+          done
           xcrun simctl launch --terminate-running-process "$DEV" app.core.demo -demo -screen today \
             -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
           sleep 8
-          xcrun simctl io "$DEV" screenshot "shots/today-xl-light.png"
-          # odrolovaný Dnes: blok videa pod zlomem
-          xcrun simctl launch --terminate-running-process "$DEV" app.core.demo -demo -screen scrolled
-          sleep 8
-          xcrun simctl io "$DEV" screenshot "shots/scrolled-light.png"
+          xcrun simctl io "$DEV" screenshot "shots/today-xl.png"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

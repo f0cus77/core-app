@@ -1,50 +1,43 @@
 import SwiftUI
 import UIKit
 
-/// Core – tištěný program kina na pouštním písku. Teplý papír ve dne, teplá tma sálu v noci,
-/// jedna oranžová (Arrakis) jen na tom, co se dá udělat teď. Spec: DESIGN.md.
+/// Core – čistá bílá komiksová stránka. Panely s tenkou inkoustovou linkou a bílým gutterem,
+/// jedna přímá barva (oranžová z Torenova banneru), bublina jen tam, kde mluví Toren. Spec: DESIGN.md.
 enum Theme {
-    // MARK: Barvy (světlý / tmavý). Kontrasty spočítané v DESIGN.md.
-    static let ground = dynamic(0xF1EADF, 0x14100C)
-    static let surface = dynamic(0xFAF6EF, 0x1E1914)
-    static let surface2 = dynamic(0xE7DFD2, 0x2A231C)
-    static let ink = dynamic(0x1A140E, 0xF4EDE3)
-    static let muted = dynamic(0x685C4F, 0xA79A8B)
-    static let line = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark ? UIColor(hex: 0xF4EDE3, alpha: 0.14) : UIColor(hex: 0x1A140E, alpha: 0.12)
-    })
-    /// Arrakis – jen výplň (tlačítko tipu, aktuální zastávka osy). Text na ní je vždy `onAccent`.
-    static let accent = dynamic(0xF08C21, 0xFF9A33)
-    static let onAccent = Color(uiColor: UIColor(hex: 0x1A140E))
-    /// Oranžový text – jen velký nebo tučný.
-    static let accentInk = dynamic(0x9A4A06, 0xFF9A33)
-    static let alert = dynamic(0xA8321F, 0xFF8A70)
+    // MARK: Barvy (jen bílý režim). Kontrasty v DESIGN.md.
+    static let page = Color(hex: 0xFFFFFF)
+    static let ink = Color(hex: 0x111111)
+    static let muted = Color(hex: 0x5E5E5E)
+    static let tint = Color(hex: 0xF4F4F2)
+    /// Přímá barva – jen výplň (vyprávěcí box, aktuální panel stripu, tlačítko tipu). Text na ní vždy `ink`.
+    static let spot = Color(hex: 0xF28C1E)
+    static let alert = Color(hex: 0xB3261E)
+
+    // MARK: Linky a rozměry
+    static let line: CGFloat = 1.5
+    static let panelRadius: CGFloat = 4
+    static let gutter: CGFloat = 10
+    static let margin: CGFloat = 16
 
     // MARK: Písma
-    /// Big Shoulders Display – titulky, odpočet, štítky. Škáluje s Dynamic Type podle `relativeTo`.
-    static func display(_ size: CGFloat, _ weight: DisplayWeight = .extraBold, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
-        .custom(weight.rawValue, size: size, relativeTo: style)
+    /// Big Shoulders Display ExtraBold – názvy filmů a velká čísla.
+    static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
+        .custom("BigShouldersDisplay-ExtraBold", size: size, relativeTo: style)
     }
-    enum DisplayWeight: String {
-        case extraBold = "BigShouldersDisplay-ExtraBold"
-        case semiBold = "BigShouldersDisplay-SemiBold"
+    /// Patrick Hand – komiksové písmo jen ve vyprávěcích boxech, bublinách a stripu.
+    static func letter(_ size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom("PatrickHand-Regular", size: size, relativeTo: style)
     }
 
-    // MARK: Tvary a pohyb
-    static let radiusTag: CGFloat = 6
-    static let radiusBlock: CGFloat = 18
+    // MARK: Pohyb
     static let snappy = Animation.spring(response: 0.3, dampingFraction: 0.86)
     static let smooth = Animation.spring(response: 0.45, dampingFraction: 1.0)
-
-    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
-    }
 }
 
-extension UIColor {
-    convenience init(hex: UInt32, alpha: CGFloat = 1) {
-        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                  blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+extension Color {
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255)
     }
 }
 
@@ -53,45 +46,51 @@ enum Haptics {
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
 }
 
+/// Tvar komiksového panelu: obdélník s malým rohem (tištěný panel, ne karta).
+struct PanelShape: InsettableShape {
+    var inset: CGFloat = 0
+    func path(in rect: CGRect) -> Path {
+        RoundedRectangle(cornerRadius: Theme.panelRadius, style: .continuous).path(in: rect.insetBy(dx: inset, dy: inset))
+    }
+    func inset(by amount: CGFloat) -> PanelShape { PanelShape(inset: inset + amount) }
+}
+
 extension View {
-    /// Štítek ve verzálkách (Big Shoulders SemiBold, prostrkaný).
-    func caps(_ color: Color = Theme.muted) -> some View {
-        self.font(Theme.display(15, .semiBold, relativeTo: .footnote))
+    /// Komiksový panel: bílá plocha, inkoustová linka 1,5 pt, žádný stín.
+    func panel(padding: CGFloat = 16, fill: Color = Theme.page) -> some View {
+        self.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill, in: PanelShape())
+            .overlay { PanelShape().strokeBorder(Theme.ink, lineWidth: Theme.line) }
+    }
+
+    /// Komiksový štítek (Patrick Hand ve verzálkách).
+    func caps(_ size: CGFloat = 16, color: Color = Theme.ink) -> some View {
+        self.font(Theme.letter(size, relativeTo: .footnote))
             .textCase(.uppercase)
-            .tracking(1.1)
+            .tracking(0.6)
             .foregroundStyle(color)
     }
 
-    /// Matný papírový blok s vlasovou linkou. Žádné vlastní sklo.
-    func paper(padding: CGFloat = 18) -> some View {
-        self.padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusBlock, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.radiusBlock, style: .continuous)
-                    .strokeBorder(Theme.line, lineWidth: 1)
-            }
-    }
-
-    /// Hlavní akce: nativní Liquid Glass (iOS 26), jinak systémové tlačítko.
+    /// Hlavní akce: nativní Liquid Glass (iOS 26) v přímé barvě, jinak systémové tlačítko.
     @ViewBuilder func primaryGlass() -> some View {
         if #available(iOS 26.0, *) {
-            self.buttonStyle(.glassProminent).tint(Theme.accent)
+            self.buttonStyle(.glassProminent).tint(Theme.spot)
         } else {
-            self.buttonStyle(.borderedProminent).tint(Theme.accent)
+            self.buttonStyle(.borderedProminent).tint(Theme.spot)
         }
     }
 
     /// Vedlejší akce: nativní sklo bez barvy.
     @ViewBuilder func secondaryGlass() -> some View {
         if #available(iOS 26.0, *) {
-            self.buttonStyle(.glass)
+            self.buttonStyle(.glass).tint(Theme.ink)
         } else {
-            self.buttonStyle(.bordered)
+            self.buttonStyle(.bordered).tint(Theme.ink)
         }
     }
 
-    /// Příchod bloku při prvním zobrazení. Reduce Motion = jen prolnutí.
+    /// Příchod panelu při prvním zobrazení, po sobě jako čtení stránky. Reduce Motion = jen prolnutí.
     func arrive(_ index: Int) -> some View { modifier(Arrive(index: index)) }
 }
 
@@ -103,7 +102,7 @@ private struct Arrive: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
-            .offset(y: shown || reduce ? 0 : 10)
+            .offset(y: shown || reduce ? 0 : 8)
             .onAppear {
                 guard !shown else { return }
                 withAnimation(Theme.smooth.delay(Double(min(index, 6)) * 0.05)) { shown = true }

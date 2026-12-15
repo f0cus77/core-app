@@ -31,6 +31,8 @@ targets:
         UIAppFonts:
           - BigShouldersDisplay-ExtraBold.ttf
           - BigShouldersDisplay-SemiBold.ttf
+          - PatrickHand-Regular.ttf
+        UIUserInterfaceStyle: Light
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.core.demo

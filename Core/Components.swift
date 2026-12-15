@@ -46,86 +46,80 @@ enum Fmt {
     static func millions(_ n: Int) -> String { "\(n) mil.\u{00A0}Kč" }
 }
 
-// MARK: - Odpočet: jedna věta v obřím písmu, ne čtyři boxy
+// MARK: - Vyprávěcí box: odpočet jako komiksové vyprávění („Už za 1 den, 6 hodin a 59 minut…“)
 
-struct Countdown: View {
+struct CountdownCaption: View {
     let release: Date
     let now: Date
 
-    private var parts: [(value: String, unit: String)] {
+    /// Části věty: (číslo, slovo). Sekundy až poslední den.
+    private var parts: [(Int, String)] {
         let s = max(0, Int(release.timeIntervalSince(now)))
         let d = s / 86_400, h = (s % 86_400) / 3_600, m = (s % 3_600) / 60, sec = s % 60
-        // Sekundy až poslední den – do té doby by jen znervózňovaly.
-        if d > 0 { return [("\(d)", "d"), (two(h), "h"), (two(m), "min")] }
-        return [("\(h)", "h"), (two(m), "min"), (two(sec), "s")]
+        if d > 0 {
+            return [(d, Plural.cs(d, "den", "dny", "dní")), (h, Plural.cs(h, "hodinu", "hodiny", "hodin")),
+                    (m, Plural.cs(m, "minutu", "minuty", "minut"))]
+        }
+        return [(h, Plural.cs(h, "hodinu", "hodiny", "hodin")), (m, Plural.cs(m, "minutu", "minuty", "minut")),
+                (sec, Plural.cs(sec, "sekundu", "sekundy", "sekund"))]
     }
 
-    private func two(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
+    private var sentence: String {
+        if release <= now { return "Už je v kinech." }
+        let p = parts.map { "\($0.0) \($0.1)" }
+        return "Už za \(p[0]), \(p[1]) a \(p[2])…"
+    }
 
     var body: some View {
-        if release <= now {
-            Text("V kinech")
-                .font(Theme.display(96, relativeTo: .largeTitle))
-                .foregroundStyle(Theme.ink)
-                .accessibilityAddTraits(.isHeader)
-        } else {
-            ViewThatFits(in: .horizontal) {
-                line(96)
-                line(80)
-                line(64)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Do premiéry zbývá " + parts.map { "\($0.value) \(spoken($0.unit))" }.joined(separator: " "))
-        }
+        styled
+            .fixedSize(horizontal: false, vertical: true)
+            .contentTransition(.numericText(countsDown: true))
+            .animation(Theme.snappy, value: sentence)
+            .accessibilityLabel(sentence)
     }
 
-    private func line(_ size: CGFloat) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: size * 0.06) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                HStack(alignment: .firstTextBaseline, spacing: size * 0.04) {
-                    Digits(value: part.value, size: size)
-                    Text(part.unit)
-                        .font(.custom(Theme.DisplayWeight.semiBold.rawValue, fixedSize: size * 0.3))
-                        .foregroundStyle(Theme.muted)
-                }
-            }
+    /// Čísla v Big Shoulders, slova komiksovým písmem.
+    private var styled: Text {
+        guard release > now else { return word("Už je v kinech.") }
+        var text = word("Už za ")
+        for (i, part) in parts.enumerated() {
+            text = text + number(part.0) + word(" \(part.1)" + (i == 0 ? ", " : i == 1 ? " a " : "…"))
         }
-        .fixedSize()
+        return text
     }
 
-    private func spoken(_ unit: String) -> String {
-        switch unit {
-        case "d": "dní"
-        case "h": "hodin"
-        case "min": "minut"
-        default: "sekund"
-        }
+    private func word(_ s: String) -> Text {
+        Text(s).font(Theme.letter(25, relativeTo: .title2)).foregroundStyle(Theme.ink)
+    }
+    private func number(_ n: Int) -> Text {
+        Text("\(n)").font(Theme.display(46, relativeTo: .title)).foregroundStyle(Theme.ink)
     }
 }
 
-/// Číslice v pevně širokých rámečcích (Big Shoulders nemá tabulkové číslice).
-private struct Digits: View {
-    let value: String
-    let size: CGFloat
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(value.enumerated()), id: \.offset) { _, char in
-                Text(String(char))
-                    .font(.custom(Theme.DisplayWeight.extraBold.rawValue, fixedSize: size))
-                    .foregroundStyle(Theme.ink)
-                    .contentTransition(.numericText(countsDown: true))
-                    .frame(width: size * 0.48)
-            }
-        }
-        .animation(Theme.snappy, value: value)
+enum Plural {
+    /// Česká množná čísla: 1 → one, 2–4 → few, jinak → many.
+    static func cs(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
+        n == 1 ? one : (2...4).contains(n) ? few : many
     }
 }
 
-// MARK: - Osa premiéry (podpisový prvek)
+/// Vyprávěcí box: obdélník s inkoustovou linkou. `fill` = přímá barva jen u odpočtu.
+struct Caption<Content: View>: View {
+    var fill: Color = Theme.page
+    @ViewBuilder let content: Content
 
-/// Tipy → Premiéra → 1. víkend → Čísla UFD. Hotové = plný inkoust, aktuální = oranžová kapsle, budoucí = obrys.
-struct PremiereRail: View {
+    var body: some View {
+        content
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(fill)
+            .overlay { Rectangle().strokeBorder(Theme.ink, lineWidth: Theme.line) }
+    }
+}
+
+// MARK: - Pás premiéry (podpisový prvek): strip ze čtyř panelů
+
+struct PremiereStrip: View {
     let film: Film
     let now: Date
 
@@ -135,10 +129,10 @@ struct PremiereRail: View {
         [Stop(name: "Tipy", detail: "do \(Fmt.dayMonth(film.czRelease.addingTimeInterval(-1)))"),
          Stop(name: "Premiéra", detail: Fmt.shortDay(film.czRelease)),
          Stop(name: "1. víkend", detail: Fmt.weekend(from: film.czRelease)),
-         Stop(name: "Čísla UFD", detail: film.tip?.actualMillions == nil ? "po víkendu" : "zveřejněno")]
+         Stop(name: "Čísla UFD", detail: film.tip?.actualMillions == nil ? "po víkendu" : "venku")]
     }
 
-    /// Ve které fázi film je.
+    /// Ve kterém panelu film právě je.
     var current: Int {
         let start = film.czRelease
         if now < start { return 0 }
@@ -148,47 +142,68 @@ struct PremiereRail: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        HStack(spacing: Theme.gutter / 2) {
             ForEach(Array(stops.enumerated()), id: \.offset) { i, stop in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 6) {
-                        marker(i)
-                        if i < stops.count - 1 {
-                            Rectangle()
-                                .fill(i < current ? Theme.ink : Theme.line)
-                                .frame(height: i < current ? 2 : 1)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text(stop.name)
+                            .caps(15, color: i <= current ? Theme.ink : Theme.muted)
+                        Spacer(minLength: 2)
+                        if i < current {
+                            Image(systemName: "checkmark")
+                                .font(.caption2.weight(.heavy))
+                                .foregroundStyle(Theme.ink)
                         }
                     }
-                    .frame(height: 16)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(stop.name)
-                            .font(Theme.display(16, i == current ? .extraBold : .semiBold, relativeTo: .footnote))
-                            .textCase(.uppercase)
-                            .foregroundStyle(i <= current ? Theme.ink : Theme.muted)
-                        Text(stop.detail)
-                            .font(.caption)
-                            .foregroundStyle(Theme.muted)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    Text(stop.detail)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(i == current ? Theme.ink : Theme.muted)
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 9)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .background(i == current ? Theme.spot : Theme.page, in: PanelShape())
+                .overlay { PanelShape().strokeBorder(i <= current ? Theme.ink : Theme.muted.opacity(0.6), lineWidth: Theme.line) }
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Osa premiéry. Teď: \(stops[current].name), \(stops[current].detail).")
+        .accessibilityLabel("Pás premiéry. Teď: \(stops[current].name), \(stops[current].detail).")
     }
+}
 
-    @ViewBuilder private func marker(_ i: Int) -> some View {
-        if i == current {
-            Capsule()
-                .fill(Theme.accent)
-                .frame(width: 28, height: 14)
-        } else if i < current {
-            Circle().fill(Theme.ink).frame(width: 10, height: 10)
-        } else {
-            Circle().strokeBorder(Theme.muted, lineWidth: 1.5).frame(width: 10, height: 10)
-        }
+// MARK: - Řečová bublina (jen když někdo opravdu mluví)
+
+/// Ovál s ocáskem dole vlevo. Jedna obrysová cesta (sjednocená), takže mezi bublinou a ocáskem není čára.
+struct BubbleShape: Shape {
+    var tail: CGFloat = 14
+
+    func path(in rect: CGRect) -> Path {
+        let body = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - tail)
+        let bubble = Path(roundedRect: body, cornerRadius: min(26, body.height / 2), style: .continuous)
+        var pointer = Path()
+        let x = rect.minX + 34
+        pointer.move(to: CGPoint(x: x, y: body.maxY - 4))
+        pointer.addLine(to: CGPoint(x: x + 24, y: body.maxY - 4))
+        pointer.addLine(to: CGPoint(x: x - 4, y: rect.maxY))
+        pointer.closeSubpath()
+        return bubble.union(pointer)
+    }
+}
+
+struct Bubble<Content: View>: View {
+    var stroke: Color = Theme.ink
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, 18)
+            .padding(.top, 12)
+            .padding(.bottom, 12 + 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.page, in: BubbleShape())
+            .overlay { BubbleShape().stroke(stroke, style: StrokeStyle(lineWidth: Theme.line, lineJoin: .round)) }
     }
 }
 
@@ -197,16 +212,15 @@ struct PremiereRail: View {
 struct SkeletonBlock: View {
     var height: CGFloat
     var width: CGFloat? = nil
-    var radius: CGFloat = 6
     @State private var dim = false
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(Theme.surface2)
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
+            .fill(Theme.tint)
             .frame(width: width, height: height)
             .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
-            .opacity(dim ? 0.55 : 1)
+            .opacity(dim ? 0.5 : 1)
             .onAppear {
                 guard !reduce else { return }
                 withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }

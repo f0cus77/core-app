@@ -31,66 +31,80 @@ Radar má bílý papír, SF Rounded, modrý akcent a vlastní plovoucí lištu. 
 
 **Reference z `ui-ux-pro-max-nlb`:** pro „cinema / entertainment dark“ databáze vrací tmavě modrou + zlatou (`#0F0F23` / `#CA8A04`) nebo černou + červenou (OTT) a Inter. Přesně tohle je generická filmová appka, beru to jako baseline, od které se odrážím (brána 2).
 
+## Změna směru (2026-12-15, Matouš doslova)
+„udelej desing oc nejvic clean a klidne v trochu comic style art designu white mode“.
+První směr („program kina na písku“, světlý i tmavý) je opuštěný. Brány 1 a 2 níže jsou přepsané celé, včetně struktury a podpisového prvku. Tmavý režim není.
+
 ## Brána 1: spec
 
-**Vzhled (jedna věta):** tištěný program kina na pouštním písku: obří kondenzovaná typografie místo plakátů, teplý papír ve dne a teplá tma kinosálu v noci, jedna oranžová z Torenovy Duny jen na tom, co se dá udělat teď.
+**Vzhled (jedna věta):** čistá bílá komiksová stránka. Obrazovka je složená z panelů s tenkou černou inkoustovou linkou a bílým gutterem, má jednu přímou barvu (oranžová z Torenova banneru) a řečovou bublinu jen tam, kde opravdu mluví Toren.
 
-**Podpisový prvek:** **Osa premiéry.** Vodorovná linka se čtyřmi zastávkami životního cyklu filmu: *Tipy → Premiéra → 1. víkend → Čísla UFD*. Hotové zastávky plné inkoustem, aktuální jako oranžová pilulka s popiskem, budoucí jen obrys. Opakuje se na Dnes, v detailu filmu, v tipovačce a v kalendáři. Je to „premiéra jako událost“ nakreslená jednou čarou.
+**Podpisový prvek:** **Pás premiéry**, komiksový strip ze čtyř malých panelů: *Tipy | Premiéra | 1. víkend | Čísla UFD*. Panel, ve kterém film právě je, je vybarvený přímou barvou. Hotové panely mají inkoustovou fajfku, budoucí jsou prázdné bílé. Strip se opakuje na Dnes, v detailu, v tipovačce i v kalendáři. Premiéra jako příběh, který se čte zleva doprava.
 
-**Tokeny** (`Core/Theme.swift`, dynamické barvy světlý/tmavý):
+**Komiksové prvky a jejich práce v UI** (nic navíc):
+| Prvek | Práce |
+|---|---|
+| Panely + gutter 10 pt | mřížka obrazovky, jeden panel = jeden úkol (premiéra, tip, video) |
+| Inkoustová linka 1,5 pt `#111` | jediný způsob, jak oddělit plochy. Žádné stíny, žádné karty se stínem |
+| Vyprávěcí box (caption) | **odpočet**: „Už za 1 den, 6 hodin a 59 minut…“ v přímé barvě, přečnívá přes horní hranu panelu premiéry |
+| Řečová bublina | **jen** titulek Torenova videa (jeho vlastní slova z RSS), s ocáskem k náhledu. Ve fázi 2 i teorie |
+| Malý caption dole v panelu | vedlejší fakt („Ve stejný den: Duna: Část třetí“) |
 
-| Token | Světlý („písek“) | Tmavý („sál“) | Pozn. |
-|---|---|---|---|
-| ground | `#F1EADF` | `#14100C` | nikdy čistá bílá ani #000 |
-| surface | `#FAF6EF` | `#1E1914` | papírový blok tipovačky |
-| surface2 | `#E7DFD2` | `#2A231C` | skeleton, prázdná místa |
-| line | ink 12 % | ink 14 % | vlasové linky 1 px |
-| ink | `#1A140E` | `#F4EDE3` | 15,3 : 1 / 16,3 : 1 |
-| muted | `#685C4F` | `#A79A8B` | 5,4 : 1 / 6,9 : 1 |
-| **accent** (Arrakis) | `#F08C21` | `#FF9A33` | jen výplň; text na něm vždy ink (7,4 : 1) |
-| accentInk | `#9A4A06` | `#FF9A33` | oranžový text, jen velký nebo tučný |
-| alert | `#A8321F` | `#FF8A70` | jen chyby |
+**Tokeny** (`Core/Theme.swift`, jen bílý režim, `UIUserInterfaceStyle = Light`):
 
-- **Písma:** *Big Shoulders Display* (OFL, ExtraBold 800 a SemiBold 600, staticky vyříznuté z variabilního) pro titulky, odpočet a štítky ve verzálkách. *SF Pro* (systém) pro čtený text kvůli Dynamic Type a češtině. Bez mono, bez SF Rounded.
-- **Čísla odpočtu:** Big Shoulders nemá `tnum`, číslice proto sedí v pevně širokých rámečcích, aby text při změně neposkakoval.
-- **Radius:** 6 (štítky), 18 (bloky a náhledy), kapsle (tlačítka, Liquid Glass).
-- **Pohyb:** `snappy` (response 0,3, damping 0,86) na stisk a přepnutí stavů, `smooth` (0,45, 1,0) na příchod bloků, `.numericText()` na změnu číslic odpočtu. Nic se nepohybuje samo od sebe. Reduce Motion vypíná posuny, zůstává jen prolnutí.
-- **Sklo:** jen nativní Liquid Glass iOS 26: tab bar, toolbar tlačítko „Světy“, `.glassProminent` tlačítko tipu. Bloky obsahu jsou matný papír s vlasovou linkou, žádné vlastní rozmazání.
+| Token | Hodnota | Pozn. |
+|---|---|---|
+| page | `#FFFFFF` | stránka i panely, čistá bílá je tu záměr („clean“) |
+| ink | `#111111` | text, linky panelů. 18,9 : 1 |
+| muted | `#5E5E5E` | vedlejší text. 6,5 : 1 |
+| tint | `#F4F4F2` | skeleton a prázdná místa uvnitř panelů |
+| **spot** (přímá barva) | `#F28C1E` | jen výplň: vyprávěcí box, aktuální panel stripu, tlačítko tipu. Text na ní vždy ink (7,7 : 1) |
+| alert | `#B3261E` | jen chyby (6,5 : 1) |
 
-**Hierarchie obrazovky Dnes:**
-1. **Odpočet do nejbližší premiéry** ve tvých světech (největší prvek, 96 pt). Nad ním název filmu, pod ním osa premiéry.
-2. **Otevřená tipovačka** k tomu filmu: otázka, srovnání se zdrojem a jediné oranžové tlačítko na obrazovce „Tipnout si“.
-3. **Nejnovější video od Torena** z živého RSS, ťuknutím do YouTube.
-(Fáze 2 pod tím: „Co vidět předtím“.)
+- **Písma:** *Big Shoulders Display* ExtraBold (názvy filmů, velká čísla). *Patrick Hand* (OFL) jen pro komiksové písmo ve vyprávěcích boxech, bublinách a popiscích stripu. *SF Pro* pro čtený text a ovládání (Dynamic Type). Žádný Comic Sans, Bangers ani Comic Neue.
+- **Linky a rohy:** panely mají linku 1,5 pt a roh 4 pt (tištěný panel, ne karta). Bubliny jsou ovál s ocáskem.
+- **Pohyb:** `snappy` (0,3 / 0,86) na stisk a změnu stavu, `smooth` (0,45 / 1,0) na příchod panelů po sobě (stagger 50 ms, jako čtení stránky). `.numericText()` u čísel. Reduce Motion: jen prolnutí.
+- **Sklo:** jen nativní Liquid Glass iOS 26: tab bar, toolbar „Světy“ a `.glassProminent` tlačítko „Tipnout si“. Žádné vlastní rozmazání.
+
+**Hierarchie obrazovky Dnes (stránka komiksu):**
+1. **Velký panel premiéry**: vyprávěcí box s odpočtem, pod ním obří název filmu a datum v ČR se zdrojem. Největší plocha na stránce.
+2. **Pás premiéry** (strip 4 panelů) hned pod ním a **panel tipovačky** s jediným barevným tlačítkem.
+3. **Panel od Torena**: řečová bublina s titulkem jeho nejnovějšího videa z živého RSS, pod ní náhled.
 
 **Stavy hera:**
-- **empty:** ve zvolených světech není ohlášená premiéra (např. jen Harry Potter). Velký text „Ve tvých světech teď nic nepremiéruje“, tlačítko „Přidat světy“, pod tím nejbližší premiéra mimo tvoje světy jako náznak. Video od Torena zůstává.
-- **loading:** premiéra je lokální a ukáže se hned. Video má skeleton ve tvaru náhledu a dvou řádků titulku.
-- **error (RSS nedostupné):** chyba přímo v bloku videa: co se stalo, že zbytek appky funguje offline, a „Zkusit znovu“. Žádný toast.
-- **1 položka / typický stav:** jedna premiéra a otevřená tipovačka. Typicky jich je víc ve stejný den (17. 12. Doomsday i Duna), druhá se ukáže jako řádek „Ve stejný den“.
-- **heavy:** dlouhé české titulky videí (2 řádky, pak výpustka), velký Dynamic Type (screen `today-xl`), po tipu stav „Tvůj tip“.
-- **tipped:** místo tlačítka zápis „Tvůj tip: 64 mil. Kč“ s možností změnit do uzávěrky.
+- **empty**: ve zvolených světech není premiéra. Velký panel s vyprávěcím boxem „Mezitím ve tvých světech…“ a titulkem „Zatím nic nepremiéruje“, tlačítko „Přidat světy“, caption „Mezitím v kinech: Avengers: Doomsday · čt 17. 12.“. Strip a tip se neukazují.
+- **loading**: panel videa má šedou bublinu a šedý náhled ve tvaru obsahu (skeleton).
+- **error (RSS nedostupné)**: panel videa bez bubliny (nikdo nemluví), inkoustový text chyby, věta „premiéry a tipy fungují offline“ a „Zkusit znovu“.
+- **typický**: jedna premiéra, otevřená tipovačka a „Ve stejný den“.
+- **heavy**: dlouhé české titulky videí v bublině (max 3 řádky), velký Dynamic Type (`today-xl`).
+- **tipped**: místo tlačítka „Tvůj tip: 64 mil. Kč“ a „Skutečnost: [placeholder]“.
 
 ## Brána 2: generic-baseline test
 
-**Defaultní AI filmová appka by na téhle obrazovce měla:**
-- karusel plakátů přes celou šířku s tmavým přechodem a nadpisem „Trending now“,
-- tmavě modrou nebo černou s zlatým či červeným akcentem a Inter nebo SF všude,
-- řady stejných karet s plakáty „Popular / Upcoming / Top rated“ s hvězdičkami,
-- odpočet jako čtyři stejné svítící boxy DNY / HODINY / MINUTY / SEKUNDY,
-- vlastní glassmorphism (rozmazané karty) na všem a „Welcome back 👋“ nahoře.
+**Defaultní AI filmová appka by měla:**
+- karusel plakátů přes celou šířku s tmavým přechodem a „Trending now“,
+- navy nebo černou se zlatým či červeným akcentem a Inter všude,
+- řady stejných karet s plakáty a hvězdičkami,
+- odpočet jako čtyři svítící boxy DNY / HODINY / MINUTY / SEKUNDY.
+
+**Defaultní AI „komiksová“ verze by měla:**
+- Comic Sans nebo Bangers na všem včetně tlačítek a odstavců,
+- výbuchy „POW!“ a „BAM!“ jako dekoraci bez obsahu,
+- halftone tečky přes každé pozadí, panely natočené o pár stupňů,
+- tlusté offsetové stíny (neo-brutalismus), červenou, žlutou a modrou najednou,
+- bubliny s texty, které nikdo neřekl, a emoji.
 
 **Moje verze se liší tím, že:**
-1. **Žádné plakáty, typografický program.** Nemáme práva ani TMDB klíč a hlavně: premiéra je datum, ne obrázek. Film je obří kondenzovaný titulek jako na tištěném programu kina.
-2. **Struktura podle toho, co má fanoušek udělat teď, ne podle katalogu.** Osa premiéry říká, ve které fázi film je (tipuj / jdi do kina / čekej na čísla) a obrazovka podle ní mění hlavní akci. Žádné řady „Popular“.
-3. **Odpočet je jedna věta v obřím písmu** („1 d 06 h 59 min“), ne čtyři boxy. Sekundy se ukazují až poslední den. Po premiéře se změní na „V kinech“ a otázku „Viděl jsi?“.
-4. **Paleta z Torenova vlastního světa:** pouštní oranžová a písek z jeho banneru `#DUNAHAJP`. Výchozí je světlý papír, tmavý je teplá tma sálu, ne navy.
-5. **Toren je člověk, ne řada obsahu.** Jeho nejnovější video je jeden blok se skutečným titulkem z RSS a poctivou chybou, když RSS neodpoví.
-6. **Sklo jen tam, kde ho dává iOS** (tab bar, toolbar, hlavní tlačítko). Obsah je matný papír s vlasovou linkou.
+1. **Panel = úkol.** Mřížka panelů je informační struktura obrazovky (premiéra, tip, video). Nejsou to dekorace přes obsah. Gutter nahrazuje karty a stíny.
+2. **Odpočet je vyprávění.** Je to vyprávěcí box „Už za 1 den, 6 hodin…“ jako v komiksu, žádné čtyři boxy.
+3. **Bublina jen pro skutečnou řeč.** Mluví jen Toren a jen svým skutečným titulkem z RSS. Když RSS spadne, bublina zmizí. Nikdo nemluví za něj.
+4. **Pás premiéry jako strip.** Životní cyklus premiéry je nakreslený jako čtyři panely jdoucí po sobě. To je struktura, kterou má jen tahle appka.
+5. **Jedna přímá barva a tenká linka.** Oranžová z Torenova banneru, žádná trojice primárních barev, halftone ani offset stínů. Komiksové písmo jen v boxech a bublinách, ostatní text je SF.
+6. **Žádné plakáty.** Film je obří kondenzovaný titulek uvnitř panelu, protože nemáme práva ani TMDB klíč.
 
 ## Brána 3: pořadí stavby
-Tokeny (`Theme.swift`) → komponenty (`Components.swift`: Osa premiéry, Odpočet, Blok videa) → obrazovka (`TodayView.swift`).
+Tokeny (`Theme.swift`) → komponenty (`Components.swift`: Panel, Caption, Bubble, Pás premiéry) → obrazovka (`TodayView.swift`).
 
 ## Demo režim (screenshoty ze simulátoru)
-`-demo -screen <název>`: `today`, `tipped`, `empty`, `loading`, `error`, `today-xl` (velký Dynamic Type).
-V demu je čas pevně 15. 12. 2026 18:00 (Praha), aby odpočet na screenshotech seděl. RSS je i v demu živé, jen `loading` a `error` stav vynutí.
+`-demo -screen <název>`: `today`, `tipped`, `empty`, `loading`, `error`, `scrolled`, plus `today` s `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL` (= `today-xl`).
+V demu je čas pevně 15. 12. 2026 18:00 (Praha), aby odpočet na screenshotech seděl. RSS je i v demu živé, jen `loading` a `error` ho vynutí.

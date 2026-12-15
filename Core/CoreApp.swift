@@ -9,6 +9,7 @@ struct CoreApp: App {
             RootView()
                 .environmentObject(store)
                 .tint(Theme.ink)
+                .preferredColorScheme(.light)
         }
     }
 }
@@ -24,7 +25,7 @@ struct RootView: View {
             Tab("Tipy", systemImage: "chart.bar.xaxis", value: 2) { LaterScreen(title: "Tipovačka a žebříček") }
             Tab("Profil", systemImage: "person.crop.circle", value: 3) { LaterScreen(title: "Profil a odznaky") }
         }
-        .tint(Theme.accentInk)
+        .tint(Theme.ink)
         .sensoryFeedback(.selection, trigger: tab)
     }
 }
@@ -45,7 +46,7 @@ private struct LaterScreen: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.ground)
+        .background(Theme.page)
     }
 }
 
@@ -59,14 +60,14 @@ struct TipSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(film.title).caps(Theme.accentInk)
+            Text(film.title).caps(16, color: Theme.muted)
             Text(film.tip?.question ?? "")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(Theme.ink)
                 .padding(.top, 6)
 
             Text(Fmt.millions(Int(value)))
-                .font(.custom(Theme.DisplayWeight.extraBold.rawValue, fixedSize: 88))
+                .font(Theme.display(88))
                 .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText())
                 .animation(Theme.snappy, value: Int(value))
@@ -80,7 +81,7 @@ struct TipSheet: View {
             } maximumValueLabel: {
                 Text("150").font(.caption).foregroundStyle(Theme.muted)
             }
-            .tint(Theme.accent)
+            .tint(Theme.spot)
             .accessibilityValue(Fmt.millions(Int(value)))
             .sensoryFeedback(.selection, trigger: Int(value) / 5)
 
@@ -100,7 +101,7 @@ struct TipSheet: View {
             } label: {
                 Text("Uložit tip")
                     .font(.headline)
-                    .foregroundStyle(Theme.onAccent)
+                    .foregroundStyle(Theme.ink)
                     .frame(maxWidth: .infinity, minHeight: 34)
             }
             .primaryGlass()
@@ -114,7 +115,7 @@ struct TipSheet: View {
         }
         .padding(24)
         .presentationDetents([.medium, .large])
-        .presentationBackground(Theme.ground)
+        .presentationBackground(Theme.page)
         .onAppear { value = Double(store.tips[film.id] ?? film.tip?.startMillions ?? 58) }
     }
 }
@@ -133,11 +134,11 @@ struct WorldsSheet: View {
                         get: { store.worldIDs.contains(world.id) },
                         set: { store.setWorld(world.id, on: $0) }
                     ))
-                    .tint(Theme.accent)
+                    .tint(Theme.spot)
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.ground)
+            .background(Theme.page)
             .navigationTitle("Tvoje světy")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
