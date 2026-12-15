@@ -74,6 +74,7 @@ struct ChoicePanel: View {
     var subtitle: String? = nil
     let selected: Bool
     var enabled = true
+    var minHeight: CGFloat = 48
     let action: () -> Void
 
     var body: some View {
@@ -92,7 +93,8 @@ struct ChoicePanel: View {
             .lineLimit(2)
             .minimumScaleFactor(0.8)
             .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
             .background(selected ? Theme.spot : Theme.page, in: PanelShape())
             .overlay { PanelShape().strokeBorder(Theme.ink, lineWidth: Theme.line) }
             .contentShape(PanelShape())
@@ -138,10 +140,9 @@ struct WorldGrid: View {
                 let count = SeedData.films.filter { $0.worldID == world.id }.count
                 ChoicePanel(title: world.name,
                             subtitle: count == 0 ? "zatím bez ohlášené premiéry" : (count == 1 ? "1 ohlášená premiéra" : "\(count) ohlášené premiéry"),
-                            selected: on) {
+                            selected: on, minHeight: 72) {
                     store.setWorld(world.id, on: !on)
                 }
-                .frame(minHeight: 76)
             }
         }
     }
