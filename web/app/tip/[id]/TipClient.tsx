@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNow } from "@/lib/now";
 import { type Film, millions, shortDay, theories } from "@/lib/data";
 import { update, useWebState } from "@/lib/local";
@@ -14,6 +14,7 @@ export function TipClient({ film }: { film: Film }) {
   const now = useNow(60000);
   const [value, setValue] = useState(tip.startMillions);
   const [editing, setEditing] = useState(false);
+  const changeRef = useRef<HTMLButtonElement>(null);
 
   const mine = state?.tips[film.id];
   const actual = state?.actuals[film.id];
@@ -23,6 +24,8 @@ export function TipClient({ film }: { film: Film }) {
   function save() {
     update((s) => ({ ...s, tips: { ...s.tips, [film.id]: value } }));
     setEditing(false);
+    // Tlačítko zmizí s formulářem – fokus přesunout na „Změnit“, ať klávesnice nespadne na začátek stránky.
+    window.requestAnimationFrame(() => changeRef.current?.focus());
   }
 
   return (
@@ -69,7 +72,7 @@ export function TipClient({ film }: { film: Film }) {
           <div className="stack">
             <span className="caps muted">Tvůj tip</span>
             <p className="big-number">{mine !== undefined ? millions(mine) : "—"}</p>
-            {!closed && mine !== undefined ? <button className="btn btn-small" onClick={() => { setValue(mine); setEditing(true); }}>Změnit</button> : null}
+            {!closed && mine !== undefined ? <button ref={changeRef} className="btn btn-small" onClick={() => { setValue(mine); setEditing(true); }}>Změnit</button> : null}
           </div>
         )}
 
