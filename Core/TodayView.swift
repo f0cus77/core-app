@@ -313,7 +313,7 @@ private struct TorenPanel: View {
                         VideoSpeech(video: latest)
                     }
                 case .failed(let message):
-                    FeedError(message: message) { Task { await store.loadVideos() } }
+                    FeedErrorPanel(message: message) { Task { await store.loadVideos() } }
                 }
             }
             .padding(16)
@@ -373,7 +373,7 @@ private struct VideoSpeech: View {
 }
 
 /// RSS nedostupné: bez bubliny (nikdo nemluví), chyba u příčiny a cesta dál.
-private struct FeedError: View {
+private struct FeedErrorPanel: View {
     let message: String
     let retry: () -> Void
 
