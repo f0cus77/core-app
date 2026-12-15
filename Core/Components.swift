@@ -14,6 +14,17 @@ enum Fmt {
     private static let short = formatter("EEEEEE d. M.")
     private static let dm = formatter("d. M.")
     private static let dayOnly = formatter("d.")
+    private static let yearF = formatter("yyyy")
+    private static let monthF = formatter("LLLL yyyy")
+    private static let dayNum = formatter("d")
+    private static let weekdayF = formatter("EEEEEE")
+
+    static func year(_ d: Date) -> String { yearF.string(from: d) }
+    /// „prosinec 2026“
+    static func month(_ d: Date) -> String { monthF.string(from: d) }
+    static func dayNumber(_ d: Date) -> String { dayNum.string(from: d) }
+    /// „čt“
+    static func weekday(_ d: Date) -> String { weekdayF.string(from: d) }
 
     /// „úterý 15. prosince“
     static func longDay(_ d: Date) -> String { long.string(from: d) }
@@ -89,10 +100,10 @@ struct CountdownCaption: View {
     }
 
     private func word(_ s: String) -> Text {
-        Text(s).font(Theme.letter(25, relativeTo: .title2)).foregroundStyle(Theme.ink)
+        Text(s).font(Theme.letter(23, relativeTo: .title2)).foregroundStyle(Theme.ink)
     }
     private func number(_ n: Int) -> Text {
-        Text("\(n)").font(Theme.display(46, relativeTo: .title)).foregroundStyle(Theme.ink)
+        Text("\(n)").font(Theme.display(42, relativeTo: .title)).foregroundStyle(Theme.ink)
     }
 }
 

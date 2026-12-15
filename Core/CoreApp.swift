@@ -28,39 +28,81 @@ struct CoreApp: App {
     }
 }
 
-/// Nativní TabView – na iOS 26 dostane tab bar Liquid Glass od systému.
+/// Onboarding při prvním spuštění, pak nativní TabView (na iOS 26 Liquid Glass od systému).
 struct RootView: View {
+    @EnvironmentObject var store: Store
     @State private var tab = 0
 
     var body: some View {
-        TabView(selection: $tab) {
-            Tab("Dnes", systemImage: "film.stack", value: 0) { TodayView() }
-            Tab("Kalendář", systemImage: "calendar", value: 1) { LaterScreen(title: "Kalendář premiér") }
-            Tab("Tipy", systemImage: "chart.bar.xaxis", value: 2) { LaterScreen(title: "Tipovačka a žebříček") }
-            Tab("Profil", systemImage: "person.crop.circle", value: 3) { LaterScreen(title: "Profil a odznaky") }
+        Group {
+            if store.state.onboarded {
+                TabView(selection: $tab) {
+                    Tab("Dnes", systemImage: "film.stack", value: 0) { TodayView() }
+                    Tab("Kalendář", systemImage: "calendar", value: 1) { CalendarView() }
+                    Tab("Tipy", systemImage: "chart.bar.xaxis", value: 2) { TipsView() }
+                    Tab("Profil", systemImage: "person.crop.circle", value: 3) { ProfileView() }
+                }
+                .tint(Theme.ink)
+                .sensoryFeedback(.selection, trigger: tab)
+                .transition(.opacity)
+            } else {
+                OnboardingView()
+                    .transition(.opacity)
+            }
         }
-        .tint(Theme.ink)
-        .sensoryFeedback(.selection, trigger: tab)
+        .animation(Theme.smooth, value: store.state.onboarded)
+        .onAppear { if store.demo { tab = store.demoTab } }
     }
 }
 
-/// Obrazovky fáze 2. Ve fázi 1 jen poctivé místo pro ně.
-private struct LaterScreen: View {
-    let title: String
+// MARK: - Onboarding: výběr světů
+
+struct OnboardingView: View {
+    @EnvironmentObject var store: Store
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(Theme.display(44))
-                .textCase(.uppercase)
-                .foregroundStyle(Theme.ink)
-            Text("[obrazovka ve fázi 2]")
-                .font(.body)
-                .foregroundStyle(Theme.muted)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.gutter) {
+                Text("CORE")
+                    .font(Theme.display(64, relativeTo: .largeTitle))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, 24)
+                Caption(fill: Theme.spot) {
+                    Text("Premiéra jako událost. Tipni si, odpočítávej, po kině odemkni spoilery a uvidíš, jestli jsi měl pravdu.")
+                        .font(Theme.letter(21, relativeTo: .title3))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("Které světy sleduješ?")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, 14)
+                Text("Podle nich ti ukážu odpočet, tipovačky a kalendář. Změníš je kdykoliv v profilu.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                WorldGrid()
+                    .padding(.top, 4)
+                Text("Kolem kanálu Toren (YouTube). Neoficiální demo.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+                    .padding(.top, 6)
+            }
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 24)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.page)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 6) {
+                PrimaryButton(title: store.worldIDs.isEmpty ? "Vyber aspoň jeden svět" : "Pokračovat") {
+                    store.finishOnboarding()
+                }
+                .disabled(store.worldIDs.isEmpty)
+            }
+            .padding(.horizontal, Theme.margin)
+            .padding(.vertical, 10)
+            .background(Theme.page)
+        }
     }
 }
 
@@ -74,18 +116,23 @@ struct TipSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(film.title).caps(16, color: Theme.muted)
-            Text(film.tip?.question ?? "")
-                .font(.title2.weight(.bold))
+            Caption(fill: Theme.spot) {
+                Text(film.tip?.question ?? "")
+                    .font(Theme.letter(22, relativeTo: .title3))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(film.title.uppercased())
+                .font(Theme.display(28, relativeTo: .title2))
                 .foregroundStyle(Theme.ink)
-                .padding(.top, 6)
+                .padding(.top, 14)
 
             Text(Fmt.millions(Int(value)))
-                .font(Theme.display(88))
+                .font(Theme.display(84))
                 .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText())
                 .animation(Theme.snappy, value: Int(value))
-                .padding(.top, 18)
+                .padding(.top, 8)
                 .accessibilityHidden(true)
 
             Slider(value: $value, in: 5...150, step: 1) {
@@ -108,18 +155,11 @@ struct TipSheet: View {
 
             Spacer(minLength: 20)
 
-            Button {
+            PrimaryButton(title: store.tips[film.id] == nil ? "Uložit tip" : "Změnit tip") {
                 store.saveTip(Int(value), for: film)
                 Haptics.success()
                 dismiss()
-            } label: {
-                Text("Uložit tip")
-                    .font(.headline)
-                    .foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity, minHeight: 34)
             }
-            .primaryGlass()
-            .controlSize(.large)
 
             Text("Tip se uloží jen v telefonu. Uzávěrka při premiéře.")
                 .font(.caption)
@@ -134,7 +174,7 @@ struct TipSheet: View {
     }
 }
 
-// MARK: - Výběr světů (plný onboarding ve fázi 2)
+// MARK: - Výběr světů (sheet)
 
 struct WorldsSheet: View {
     @EnvironmentObject var store: Store
@@ -142,16 +182,15 @@ struct WorldsSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(SeedData.worlds) { world in
-                    Toggle(world.name, isOn: Binding(
-                        get: { store.worldIDs.contains(world.id) },
-                        set: { store.setWorld(world.id, on: $0) }
-                    ))
-                    .tint(Theme.spot)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.gutter) {
+                    Text("Podle světů se řídí odpočet na Dnes, tipovačky a kalendář.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.muted)
+                    WorldGrid()
                 }
+                .padding(Theme.margin)
             }
-            .scrollContentBackground(.hidden)
             .background(Theme.page)
             .navigationTitle("Tvoje světy")
             .navigationBarTitleDisplayMode(.inline)
@@ -161,6 +200,6 @@ struct WorldsSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }

@@ -6,9 +6,10 @@ struct TodayView: View {
     @EnvironmentObject var store: Store
     @State private var tipping: Film?
     @State private var pickingWorlds = false
+    @State private var path: [Route] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollViewReader { proxy in
                 ScrollView {
                     content
@@ -19,6 +20,11 @@ struct TodayView: View {
                 .background(Theme.page)
                 .refreshable { await store.loadVideos() }
                 .task {
+                    if store.demo {
+                        path = store.demoRoute
+                        if store.demoScreen == "tip-sheet" { tipping = SeedData.film("avengers-doomsday") }
+                        if store.demoScreen == "worlds-sheet" { pickingWorlds = true }
+                    }
                     await store.loadVideos()
                     // Screenshoty ze simulátoru: stavy pod zlomem odrolovat do záběru.
                     let target: String? = switch store.demoScreen {
@@ -44,6 +50,7 @@ struct TodayView: View {
             }
             .navigationTitle("Dnes")
             .navigationBarTitleDisplayMode(.large)
+            .coreRoutes()
             .sheet(item: $tipping) { film in TipSheet(film: film) }
             .sheet(isPresented: $pickingWorlds) { WorldsSheet() }
         }
@@ -63,8 +70,11 @@ struct TodayView: View {
                 .arrive(0)
 
             if let film = store.nextPremiere(at: now) {
-                PremierePanel(film: film, sameDay: store.sameDay(as: film))
-                    .arrive(1)
+                NavigationLink(value: Route.film(film.id)) {
+                    PremierePanel(film: film, sameDay: store.sameDay(as: film))
+                }
+                .buttonStyle(PressScale())
+                .arrive(1)
                 PremiereStrip(film: film, now: now)
                     .arrive(2)
                 if let round = film.tip, film.czRelease > now {
@@ -80,6 +90,12 @@ struct TodayView: View {
             TorenPanel()
                 .id("video")
                 .arrive(4)
+
+            if let film = store.nextPremiere(at: now) {
+                SectionTitle(text: "Co vidět předtím", trailing: "Toren o \(film.title)")
+                FilmVideos(film: film)
+                    .arrive(5)
+            }
         }
     }
 }
@@ -103,20 +119,24 @@ private struct PremierePanel: View {
             }
             .padding(.trailing, 28)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Nejbližší premiéra · \(worldName)")
-                    .caps(15, color: Theme.muted)
+            VStack(alignment: .leading, spacing: 4) {
                 Text(film.title.uppercased())
-                    .font(Theme.display(60, relativeTo: .largeTitle))
+                    .font(Theme.display(52, relativeTo: .largeTitle))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("v českých kinech \(Fmt.shortDay(film.czRelease)) · zdroj \(film.releaseSource)")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.muted)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(worldName) · v kinech \(Fmt.shortDay(film.czRelease)) · zdroj \(film.releaseSource)")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.muted)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.ink)
+                }
             }
-            .padding(16)
-            .padding(.top, 4)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
 
             ForEach(sameDay) { other in
                 HStack {
@@ -263,10 +283,10 @@ private struct TipPanel: View {
                 }
                 .primaryGlass()
                 .controlSize(.large)
-                .padding(.top, 14)
+                .padding(.top, 10)
             }
         }
-        .panel()
+        .panel(padding: 14)
     }
 }
 

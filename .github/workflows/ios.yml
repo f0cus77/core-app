@@ -9,7 +9,7 @@ on:
 jobs:
   ipa:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Nejnovější Xcode
@@ -47,7 +47,7 @@ jobs:
           mkdir -p shots
           xcrun simctl ui "$DEV" appearance light
           # Jen bílý režim (Matouš 2026-12-15).
-          for s in today tipped empty loading error scrolled; do
+          for s in onboarding today tipped empty loading error scrolled tip-sheet worlds-sheet detail detail-seen detail-spoilers theories theories-closed tips tips-empty calendar calendar-empty profile profile-empty; do
             xcrun simctl launch --terminate-running-process "$DEV" app.core.demo -demo -screen $s
             sleep 8
             xcrun simctl io "$DEV" screenshot "shots/$s.png"
