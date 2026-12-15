@@ -1,0 +1,75 @@
+# Core: XcodeGen → nepodepsané Core.ipa + screenshoty ze simulátoru iOS 26 (Windows Xcode nemá).
+# Pipeline převzatá z Radaru. Nic nepodepisuje, nic nikam nenahrává kromě artefaktů běhu.
+name: iOS build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nejnovější Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Používám $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+      - name: Projekt (XcodeGen)
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+      - name: Archiv bez podpisu
+        run: |
+          set -o pipefail
+          xcodebuild -project Core.xcodeproj -scheme Core -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -archivePath build/Core.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | grep -E "error:|warning: unre|ARCHIVE" || true
+          test -d build/Core.xcarchive/Products/Applications/Core.app
+      - name: Zabalit .ipa
+        run: |
+          mkdir -p build/Payload
+          cp -R build/Core.xcarchive/Products/Applications/Core.app build/Payload/
+          cd build && zip -qr Core.ipa Payload && ls -lh Core.ipa
+      - name: Screenshoty ze simulátoru
+        continue-on-error: true
+        run: |
+          xcodebuild -project Core.xcodeproj -scheme Core -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tail -3
+          RT=$(xcrun simctl list runtimes | grep -E "^iOS (2[6-9]|[3-9][0-9])" | tail -1 | grep -oE "com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+")
+          DT=$(xcrun simctl list devicetypes | grep -E "iPhone 1[6-9] Pro \(" | tail -1 | grep -oE "com.apple.CoreSimulator.SimDeviceType.[A-Za-z0-9-]+")
+          DEV=$(xcrun simctl create Core "$DT" "$RT")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time "18:00" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          APP=$(find build/sim -path "*Debug-iphonesimulator/Core.app" -maxdepth 5 | head -1)
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p shots
+          for mode in light dark; do
+            xcrun simctl ui "$DEV" appearance $mode
+            for s in today tipped empty loading error; do
+              xcrun simctl launch --terminate-running-process "$DEV" app.core.demo -demo -screen $s
+              sleep 8
+              xcrun simctl io "$DEV" screenshot "shots/$s-$mode.png"
+            done
+          done
+          xcrun simctl ui "$DEV" appearance light
+          xcrun simctl launch --terminate-running-process "$DEV" app.core.demo -demo -screen today \
+            -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+          sleep 8
+          xcrun simctl io "$DEV" screenshot "shots/today-xl-light.png"
+          # odrolovaný Dnes: blok videa pod zlomem
+          xcrun simctl launch --terminate-running-process "$DEV" app.core.demo -demo -screen scrolled
+          sleep 8
+          xcrun simctl io "$DEV" screenshot "shots/scrolled-light.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Core.ipa
+          path: build/Core.ipa
+          retention-days: 30

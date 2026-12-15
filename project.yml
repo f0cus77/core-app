@@ -1,0 +1,37 @@
+# Core – demo nativní iOS appky pro fanoušky filmů (pitch pro kanál Toren).
+# Xcode projekt se generuje na cloudovém Macu: xcodegen generate (Windows Xcode nemá).
+name: Core
+options:
+  bundleIdPrefix: app.core
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Core:
+    type: application
+    platform: iOS
+    sources:
+      - Core
+    info:
+      path: Core/Info.plist
+      properties:
+        CFBundleDisplayName: Core
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        CFBundleDevelopmentRegion: cs
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        CADisableMinimumFrameDurationOnPhone: true
+        UIAppFonts:
+          - BigShouldersDisplay-ExtraBold.ttf
+          - BigShouldersDisplay-SemiBold.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.core.demo
+        TARGETED_DEVICE_FAMILY: "1"
