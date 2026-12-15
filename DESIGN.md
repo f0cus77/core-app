@@ -107,4 +107,4 @@ Tokeny (`Theme.swift`) → komponenty (`Components.swift`: Panel, Caption, Bubbl
 
 ## Demo režim (screenshoty ze simulátoru)
 `-demo -screen <název>`: `today`, `tipped`, `empty`, `loading`, `error`, `scrolled`, plus `today` s `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL` (= `today-xl`).
-V demu je čas pevně 15. 12. 2026 18:00 (Praha), aby odpočet na screenshotech seděl. RSS je i v demu živé, jen `loading` a `error` ho vynutí.
+V demu je čas pevně 15. 12. 2026 17:41 (Praha), aby odpočet na screenshotech seděl. RSS je i v demu živé, jen `loading` a `error` ho vynutí.

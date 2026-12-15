@@ -35,9 +35,9 @@ final class Store: ObservableObject {
         }
     }
 
-    /// V demu pevně 15. 12. 2026 18:00 (Praha), aby odpočet na screenshotech seděl.
+    /// V demu pevně 15. 12. 2026 17:41 (Praha), aby odpočet na screenshotech seděl.
     func now(_ real: Date) -> Date {
-        demo ? SeedData.day(2026, 12, 15, hour: 18) : real
+        demo ? SeedData.day(2026, 12, 15, hour: 17, minute: 41) : real
     }
 
     // MARK: Premiéry

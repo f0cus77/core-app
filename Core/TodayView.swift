@@ -20,23 +20,30 @@ struct TodayView: View {
                 .refreshable { await store.loadVideos() }
                 .task {
                     await store.loadVideos()
-                    if store.demoScreen == "scrolled" {
+                    // Screenshoty ze simulátoru: stavy pod zlomem odrolovat do záběru.
+                    let target: String? = switch store.demoScreen {
+                    case "scrolled", "loading", "error": "video"
+                    case "tipped": "tip"
+                    default: nil
+                    }
+                    if let target {
                         try? await Task.sleep(for: .milliseconds(300))
-                        proxy.scrollTo("video", anchor: .top)
+                        proxy.scrollTo(target, anchor: .top)
                     }
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { Haptics.tap(); pickingWorlds = true } label: {
-                        Label(worldsLabel, systemImage: "square.grid.2x2")
-                            .labelStyle(.titleAndIcon)
+                        Text(worldsLabel)
                             .font(.subheadline.weight(.semibold))
                     }
                     .tint(Theme.ink)
                     .accessibilityLabel("Tvoje světy: \(worldsLabel)")
                 }
             }
+            .navigationTitle("Dnes")
+            .navigationBarTitleDisplayMode(.large)
             .sheet(item: $tipping) { film in TipSheet(film: film) }
             .sheet(isPresented: $pickingWorlds) { WorldsSheet() }
         }
@@ -50,15 +57,10 @@ struct TodayView: View {
     @ViewBuilder private var content: some View {
         let now = store.now(Date())
         VStack(alignment: .leading, spacing: Theme.gutter) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("Dnes")
-                    .font(Theme.display(40, relativeTo: .largeTitle))
-                    .foregroundStyle(Theme.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Text(Fmt.longDay(now))
-                    .caps(17, color: Theme.muted)
-            }
-            .arrive(0)
+            Text(Fmt.longDay(now))
+                .caps(17, color: Theme.muted)
+                .padding(.top, -6)
+                .arrive(0)
 
             if let film = store.nextPremiere(at: now) {
                 PremierePanel(film: film, sameDay: store.sameDay(as: film))
@@ -67,6 +69,7 @@ struct TodayView: View {
                     .arrive(2)
                 if let round = film.tip, film.czRelease > now {
                     TipPanel(film: film, round: round, myTip: store.tips[film.id]) { tipping = film }
+                        .id("tip")
                         .arrive(3)
                 }
             } else {

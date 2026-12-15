@@ -1,8 +1,22 @@
 import SwiftUI
+import UIKit
 
 @main
 struct CoreApp: App {
     @StateObject private var store = Store()
+
+    init() {
+        // Velký titulek navigace v Big Shoulders, škálovaný s Dynamic Type.
+        let ink = UIColor(red: 0x11 / 255, green: 0x11 / 255, blue: 0x11 / 255, alpha: 1)
+        if let big = UIFont(name: "BigShouldersDisplay-ExtraBold", size: 46) {
+            UINavigationBar.appearance().largeTitleTextAttributes = [
+                .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: big), .foregroundColor: ink]
+        }
+        if let small = UIFont(name: "BigShouldersDisplay-ExtraBold", size: 22) {
+            UINavigationBar.appearance().titleTextAttributes = [
+                .font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: small), .foregroundColor: ink]
+        }
+    }
 
     var body: some Scene {
         WindowGroup {

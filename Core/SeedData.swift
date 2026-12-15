@@ -82,9 +82,9 @@ enum SeedData {
 
     static let prague = TimeZone(identifier: "Europe/Prague")!
 
-    static func day(_ y: Int, _ m: Int, _ d: Int, hour: Int = 0) -> Date {
+    static func day(_ y: Int, _ m: Int, _ d: Int, hour: Int = 0, minute: Int = 0) -> Date {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = prague
-        return cal.date(from: DateComponents(year: y, month: m, day: d, hour: hour))!
+        return cal.date(from: DateComponents(year: y, month: m, day: d, hour: hour, minute: minute))!
     }
 }
