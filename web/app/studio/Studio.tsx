@@ -77,7 +77,7 @@ function NewTheory() {
       filmId,
       text: clean,
       custom: true,
-      ...(id ? { torenVideo: { title: "tvoje video", id } } : {}),
+      ...(id ? { torenVideo: { title: "video na YouTube", id } } : {}),
     };
     update((s) => ({ ...s, custom: [theory, ...s.custom] }));
     setText(""); setVideo(""); setError(null); setDone(theory.id);

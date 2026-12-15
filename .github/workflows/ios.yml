@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Web a dokumentace build na Macu nepotřebují.
+    paths-ignore: ["web/**", "screens/**", "*.md"]
 
 jobs:
   ipa:

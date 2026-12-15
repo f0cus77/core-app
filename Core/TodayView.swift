@@ -7,6 +7,7 @@ struct TodayView: View {
     @State private var tipping: Film?
     @State private var pickingWorlds = false
     @State private var path: [Route] = []
+    @State private var started = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -20,6 +21,9 @@ struct TodayView: View {
                 .background(Theme.page)
                 .refreshable { await store.loadVideos() }
                 .task {
+                    // Jen při prvním zobrazení (task běží znovu i po návratu z detailu).
+                    guard !started else { return }
+                    started = true
                     if store.demo {
                         path = store.demoRoute
                         if store.demoScreen == "tip-sheet" { tipping = SeedData.film("avengers-doomsday") }
